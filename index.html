@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookie Jar</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, #1a1d24 0%, #2b2233 100%);
+    color: #e8e4d8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+  }
+  h1 { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; color: #d9b36c; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #8a8578; margin-bottom: 24px; font-style: italic; }
+
+  .wrap { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+
+  /* ---- БАНКА ---- */
+  .jar-zone { display: flex; flex-direction: column; align-items: center; }
+  .jar {
+    position: relative;
+    width: 220px; height: 280px;
+    background: linear-gradient(150deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    border: 3px solid rgba(217,179,108,0.55);
+    border-radius: 24px 24px 40px 40px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow: 0 0 30px rgba(0,0,0,0.4), inset 0 0 40px rgba(255,255,255,0.04);
+  }
+  .jar:hover { transform: scale(1.03); box-shadow: 0 0 40px rgba(217,179,108,0.25); }
+  .jar:active { transform: scale(0.97); }
+  .jar::before {
+    content: "";
+    position: absolute; top: 10px; left: 16px;
+    width: 26px; height: 220px;
+    background: linear-gradient(rgba(255,255,255,0.25), rgba(255,255,255,0.02));
+    border-radius: 20px; transform: rotate(4deg);
+    pointer-events: none;
+  }
+  .lid {
+    width: 240px; height: 34px;
+    background: linear-gradient(#8a6a3a, #5d4524);
+    border-radius: 12px 12px 4px 4px;
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.25);
+    margin-bottom: 2px;
+  }
+  .cookies { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; padding: 16px; gap: 6px; }
+  .cookie {
+    width: 34px; height: 34px;
+    background: radial-gradient(circle at 35% 30%, #b98a4e, #7a5426);
+    border-radius: 50%;
+    box-shadow: inset -3px -4px 8px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  .cookie::after {
+    content: "";
+    position: absolute; top: 8px; left: 8px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #3d2812; box-shadow: 10px 6px 0 #3d2812, 4px 14px 0 #3d2812;
+  }
+  .count-hint { margin-top: 12px; font-size: 14px; color: #b0a98f; }
+
+  /* ---- ВЫПАВШЕЕ ПЕЧЕНЬЕ ---- */
+  .draw-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,10,14,0.75);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 10;
+  }
+  .draw-overlay.show { display: flex; }
+  .draw-card {
+    background: linear-gradient(160deg, #2e2a3a, #241f2e);
+    border: 2px solid #d9b36c;
+    border-radius: 16px;
+    max-width: 420px; width: 90%;
+    padding: 28px;
+    text-align: center;
+    animation: pop .35s cubic-bezier(.2,1.4,.4,1);
+    box-shadow: 0 10px 60px rgba(217,179,108,0.25);
+  }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .draw-card .emoji { font-size: 44px; }
+  .draw-card h2 { color: #d9b36c; margin: 12px 0; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+  .draw-card .text { font-size: 19px; line-height: 1.45; margin-bottom: 8px; }
+  .draw-card .date { font-size: 12px; color: #8a8578; margin-bottom: 18px; }
+  .draw-card button {
+    background: #d9b36c; color: #241f2e; border: none;
+    padding: 10px 28px; border-radius: 8px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .draw-card button:hover { background: #e8c78a; }
+
+  /* ---- ФОРМА И СПИСОК ---- */
+  .panel { width: 380px; max-width: 100%; }
+  .add-form { display: flex; gap: 8px; margin-bottom: 8px; }
+  .add-form input {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(217,179,108,0.35);
+    border-radius: 8px;
+    color: #e8e4d8;
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  .add-form input:focus { border-color: #d9b36c; }
+  .add-form button {
+    background: #d9b36c; color: #241f2e; border: none;
+    border-radius: 8px; padding: 0 18px;
+    font-weight: bold; cursor: pointer;
+  }
+  .hint { font-size: 12px; color: #8a8578; margin-bottom: 14px; }
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+  .item {
+    background: rgba(255,255,255,0.05);
+    border-left: 3px solid #d9b36c;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .item .t { font-size: 14px; }
+  .item .d { font-size: 11px; color: #8a8578; margin-top: 3px; }
+  .item .del {
+    background: none; border: none; color: #6b6555;
+    font-size: 16px; cursor: pointer; padding: 4px;
+  }
+  .item .del:hover { color: #d96c6c; }
+  .empty { font-size: 13px; color: #6b6555; text-align: center; padding: 20px 0; font-style: italic; }
+</style>
+</head>
+<body>
+  <h1>Cookie Jar</h1>
+  <div class="subtitle">Достань печенье, когда будет тяжело — как учил Гоггинс</div>
+
+  <div class="wrap">
+    <div class="jar-zone">
+      <div class="lid"></div>
+      <div class="jar" id="jar" title="Достать печенье">
+        <div class="cookies" id="cookies"></div>
+      </div>
+      <div class="count-hint" id="countHint"></div>
+    </div>
+
+    <div class="panel">
+      <form class="add-form" id="form">
+        <input type="text" id="textInput" placeholder="Достижение: от мала до велика…" maxlength="200" autocomplete="off">
+        <button type="submit">+</button>
+      </form>
+      <div class="hint">Каждое достижение — печенье в банке. Нажми на банку, чтобы достать случайное.</div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+
+  <div class="draw-overlay" id="overlay">
+    <div class="draw-card">
+      <div class="emoji">🍪</div>
+      <h2>Достал печенье</h2>
+      <div class="text" id="drawText"></div>
+      <div class="date" id="drawDate"></div>
+      <button onclick="closeDraw()">Ещё боюсь, но иду</button>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'cookie-jar-v1';
+  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, '0');
+    return p(d.getDate()) + '.' + p(d.getMonth()+1) + '.' + d.getFullYear();
+  }
+
+  function render() {
+    const jar = document.getElementById('cookies');
+    jar.innerHTML = '';
+    const n = Math.min(items.length, 40);
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'cookie';
+      jar.appendChild(c);
+    }
+    document.getElementById('countHint').textContent =
+      items.length === 0 ? 'Банка пуста — положи первое печенье' :
+      'Печений в банке: ' + items.length;
+
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty">Пока пусто. Даже маленькое «встал по будильнику» — уже печенье.</div>';
+    }
+    items.slice().reverse().forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = '<div><div class="t"></div><div class="d"></div></div><button class="del" title="Удалить">✕</button>';
+      div.querySelector('.t').textContent = it.text;
+      div.querySelector('.d').textContent = fmtDate(it.date);
+      div.querySelector('.del').onclick = () => {
+        items = items.filter(x => x.id !== it.id);
+        save(); render();
+      };
+      list.appendChild(div);
+    });
+  }
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('textInput');
+    const text = input.value.trim();
+    if (!text) return;
+    items.push({ id: Date.now() + Math.random(), text, date: Date.now() });
+    save(); render();
+    input.value = '';
+    input.focus();
+  });
+
+  document.getElementById('jar').addEventListener('click', () => {
+    if (items.length === 0) return;
+    const it = items[Math.floor(Math.random() * items.length)];
+    document.getElementById('drawText').textContent = it.text;
+    document.getElementById('drawDate').textContent = 'Положено в банку: ' + fmtDate(it.date);
+    document.getElementById('overlay').classList.add('show');
+  });
+
+  function closeDraw() {
+    document.getElementById('overlay').classList.remove('show');
+  }
+  document.getElementById('overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeDraw();
+  });
+
+  render();
+</script>
+</body>
+</html>
