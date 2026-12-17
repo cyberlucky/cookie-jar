@@ -3,243 +3,437 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cookie Jar</title>
+<title>Cookie Jar — по Гоггинсу</title>
 <style>
+  :root {
+    --bg: #1a1512;
+    --panel: #26201b;
+    --accent: #d99a4e;
+    --accent-dark: #a86a2c;
+    --text: #f0e6d8;
+    --muted: #9a8b78;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--bg);
+    color: var(--text);
     min-height: 100vh;
-    background: linear-gradient(160deg, #1a1d24 0%, #2b2233 100%);
-    color: #e8e4d8;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 24px;
   }
-  h1 { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; color: #d9b36c; margin-bottom: 4px; }
-  .subtitle { font-size: 13px; color: #8a8578; margin-bottom: 24px; font-style: italic; }
-
-  .wrap { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
-
-  /* ---- БАНКА ---- */
-  .jar-zone { display: flex; flex-direction: column; align-items: center; }
-  .jar {
-    position: relative;
-    width: 220px; height: 280px;
-    background: linear-gradient(150deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
-    border: 3px solid rgba(217,179,108,0.55);
-    border-radius: 24px 24px 40px 40px;
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform .15s ease, box-shadow .15s ease;
-    box-shadow: 0 0 30px rgba(0,0,0,0.4), inset 0 0 40px rgba(255,255,255,0.04);
+  h1 {
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    color: var(--accent);
   }
-  .jar:hover { transform: scale(1.03); box-shadow: 0 0 40px rgba(217,179,108,0.25); }
-  .jar:active { transform: scale(0.97); }
-  .jar::before {
-    content: "";
-    position: absolute; top: 10px; left: 16px;
-    width: 26px; height: 220px;
-    background: linear-gradient(rgba(255,255,255,0.25), rgba(255,255,255,0.02));
-    border-radius: 20px; transform: rotate(4deg);
+  .subtitle {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 14px;
+    margin-bottom: 32px;
+    text-align: center;
+  }
+  .layout {
+    display: flex;
+    gap: 48px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 900px;
+  }
+  /* ===== БАНКА ===== */
+  .jar-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .jar {
+    width: 260px;
+    height: 340px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.12));
+    border: 3px solid rgba(255,255,255,0.25);
+    border-radius: 24px 24px 40px 40px;
+    position: relative;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .2s ease;
+    overflow: hidden;
+    box-shadow: inset 0 0 30px rgba(255,255,255,0.06), 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .jar:hover {
+    transform: scale(1.03);
+    box-shadow: inset 0 0 30px rgba(255,255,255,0.08), 0 12px 40px rgba(217,154,78,0.25);
+  }
+  .jar:active { transform: scale(0.98); }
+  .jar .lid {
+    position: absolute;
+    top: -14px; left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    height: 26px;
+    background: linear-gradient(#c9a15f, #8a6430);
+    border-radius: 12px 12px 4px 4px;
+    border: 2px solid #6b4c22;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    z-index: 2;
+  }
+  .jar .label {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-4deg);
+    background: #f3e9d2;
+    color: #5a4327;
+    padding: 10px 16px;
+    border-radius: 4px;
+    font-size: 15px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    pointer-events: none;
+    line-height: 1.3;
+  }
+  .jar .hint {
+    position: absolute;
+    bottom: 12px;
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.55);
+    font-style: italic;
     pointer-events: none;
   }
-  .lid {
-    width: 240px; height: 34px;
-    background: linear-gradient(#8a6a3a, #5d4524);
-    border-radius: 12px 12px 4px 4px;
-    box-shadow: inset 0 3px 6px rgba(255,255,255,0.25);
-    margin-bottom: 2px;
+  .cookies {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
-  .cookies { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; padding: 16px; gap: 6px; }
   .cookie {
-    width: 34px; height: 34px;
-    background: radial-gradient(circle at 35% 30%, #b98a4e, #7a5426);
-    border-radius: 50%;
-    box-shadow: inset -3px -4px 8px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.5);
-    position: relative;
+    position: absolute;
+    font-size: 26px;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.4));
   }
-  .cookie::after {
-    content: "";
-    position: absolute; top: 8px; left: 8px;
-    width: 6px; height: 6px; border-radius: 50%;
-    background: #3d2812; box-shadow: 10px 6px 0 #3d2812, 4px 14px 0 #3d2812;
+  .jar.shake { animation: shake .35s ease; }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0) scale(1.03); }
+    25% { transform: rotate(-2deg) scale(1.03); }
+    50% { transform: rotate(2deg) scale(1.03); }
+    75% { transform: rotate(-1.5deg) scale(1.03); }
   }
-  .count-hint { margin-top: 12px; font-size: 14px; color: #b0a98f; }
-
-  /* ---- ВЫПАВШЕЕ ПЕЧЕНЬЕ ---- */
-  .draw-overlay {
-    position: fixed; inset: 0;
-    background: rgba(10,10,14,0.75);
-    display: none;
-    align-items: center; justify-content: center;
-    z-index: 10;
-  }
-  .draw-overlay.show { display: flex; }
-  .draw-card {
-    background: linear-gradient(160deg, #2e2a3a, #241f2e);
-    border: 2px solid #d9b36c;
-    border-radius: 16px;
-    max-width: 420px; width: 90%;
-    padding: 28px;
-    text-align: center;
-    animation: pop .35s cubic-bezier(.2,1.4,.4,1);
-    box-shadow: 0 10px 60px rgba(217,179,108,0.25);
-  }
-  @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .draw-card .emoji { font-size: 44px; }
-  .draw-card h2 { color: #d9b36c; margin: 12px 0; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
-  .draw-card .text { font-size: 19px; line-height: 1.45; margin-bottom: 8px; }
-  .draw-card .date { font-size: 12px; color: #8a8578; margin-bottom: 18px; }
-  .draw-card button {
-    background: #d9b36c; color: #241f2e; border: none;
-    padding: 10px 28px; border-radius: 8px;
-    font-size: 14px; font-weight: bold; cursor: pointer;
-  }
-  .draw-card button:hover { background: #e8c78a; }
-
-  /* ---- ФОРМА И СПИСОК ---- */
-  .panel { width: 380px; max-width: 100%; }
-  .add-form { display: flex; gap: 8px; margin-bottom: 8px; }
-  .add-form input {
-    flex: 1;
-    background: rgba(255,255,255,0.07);
-    border: 1px solid rgba(217,179,108,0.35);
-    border-radius: 8px;
-    color: #e8e4d8;
-    padding: 10px 12px;
+  .count {
+    color: var(--muted);
     font-size: 14px;
+  }
+  /* ===== ФОРМА ===== */
+  .form-side {
+    flex: 1;
+    min-width: 300px;
+    max-width: 400px;
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+  }
+  .form-side h2 {
+    font-size: 18px;
+    margin-bottom: 12px;
+    color: var(--accent);
+  }
+  .form-side textarea {
+    width: 100%;
+    min-height: 90px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 12px;
+    resize: vertical;
     outline: none;
   }
-  .add-form input:focus { border-color: #d9b36c; }
-  .add-form button {
-    background: #d9b36c; color: #241f2e; border: none;
-    border-radius: 8px; padding: 0 18px;
-    font-weight: bold; cursor: pointer;
+  .form-side textarea:focus { border-color: var(--accent); }
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #2a1c0c;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background .15s ease, transform .1s ease;
   }
-  .hint { font-size: 12px; color: #8a8578; margin-bottom: 14px; }
-  .list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
-  .item {
-    background: rgba(255,255,255,0.05);
-    border-left: 3px solid #d9b36c;
-    border-radius: 6px;
-    padding: 10px 12px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  .btn:hover { background: #e8b26b; }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.2);
   }
-  .item .t { font-size: 14px; }
-  .item .d { font-size: 11px; color: #8a8578; margin-top: 3px; }
-  .item .del {
-    background: none; border: none; color: #6b6555;
-    font-size: 16px; cursor: pointer; padding: 4px;
+  .btn.ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn.danger {
+    background: transparent;
+    color: #e07a6a;
+    border: 1px solid rgba(224,122,106,0.4);
   }
-  .item .del:hover { color: #d96c6c; }
-  .empty { font-size: 13px; color: #6b6555; text-align: center; padding: 20px 0; font-style: italic; }
+  .btn.danger:hover { background: rgba(224,122,106,0.15); }
+  /* ===== КАРТОЧКА ПЕЧЕНЬЯ ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .card {
+    background: linear-gradient(150deg, #4a3722, #35261a);
+    border: 2px solid #8a6430;
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    animation: pop .35s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  @keyframes pop {
+    0% { transform: scale(.6) translateY(40px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .card .emoji { font-size: 40px; text-align: center; display: block; margin-bottom: 10px; }
+  .card .cookie-text {
+    font-size: 19px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .card .cookie-date {
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+    margin-bottom: 20px;
+  }
+  .card textarea {
+    width: 100%;
+    min-height: 100px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+    margin-bottom: 8px;
+    display: none;
+  }
+  .card.editing textarea { display: block; }
+  .card.editing .cookie-text,
+  .card.editing .cookie-date { display: none; }
+  .card .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .card .actions .btn { margin-top: 0; font-size: 14px; padding: 9px 16px; }
+  .card .saved-note {
+    text-align: center;
+    color: #8fce8f;
+    font-size: 13px;
+    height: 16px;
+    margin-top: 8px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .card .saved-note.show { opacity: 1; }
+  .empty-note {
+    color: var(--muted);
+    text-align: center;
+    font-style: italic;
+    padding: 20px;
+    display: none;
+  }
 </style>
 </head>
 <body>
-  <h1>Cookie Jar</h1>
-  <div class="subtitle">Достань печенье, когда будет тяжело — как учил Гоггинс</div>
 
-  <div class="wrap">
-    <div class="jar-zone">
+<h1>&#127850; Cookie Jar</h1>
+<div class="subtitle">&laquo;Что-то делаю. Не отношусь серьёзно ко всему как к последней надежде&raquo;</div>
+
+<div class="layout">
+  <div class="jar-side">
+    <div class="jar" id="jar" title="Достать печенье">
       <div class="lid"></div>
-      <div class="jar" id="jar" title="Достать печенье">
-        <div class="cookies" id="cookies"></div>
-      </div>
-      <div class="count-hint" id="countHint"></div>
+      <div class="cookies" id="cookies"></div>
+      <div class="label">COOKIE JAR<br><small>достижения<br>от мала до велика</small></div>
+      <div class="hint">нажми на банку</div>
     </div>
-
-    <div class="panel">
-      <form class="add-form" id="form">
-        <input type="text" id="textInput" placeholder="Достижение: от мала до велика…" maxlength="200" autocomplete="off">
-        <button type="submit">+</button>
-      </form>
-      <div class="hint">Каждое достижение — печенье в банке. Нажми на банку, чтобы достать случайное.</div>
-      <div class="list" id="list"></div>
-    </div>
+    <div class="count" id="count"></div>
   </div>
 
-  <div class="draw-overlay" id="overlay">
-    <div class="draw-card">
-      <div class="emoji">🍪</div>
-      <h2>Достал печенье</h2>
-      <div class="text" id="drawText"></div>
-      <div class="date" id="drawDate"></div>
-      <button onclick="closeDraw()">Ещё боюсь, но иду</button>
-    </div>
+  <div class="form-side">
+    <h2>Положить печенье</h2>
+    <textarea id="newText" placeholder="Что ты сделал, чего достиг, что вспомнил о будущем?.."></textarea>
+    <button class="btn" id="addBtn">В банку!</button>
+    <div class="empty-note" id="emptyNote">Банка пуста. Положи первое печенье &mdash; оно ждёт.</div>
   </div>
+</div>
+
+<!-- КАРТОЧКА -->
+<div class="overlay" id="overlay">
+  <div class="card" id="card">
+    <span class="emoji">&#127850;</span>
+    <div class="cookie-text" id="cardText"></div>
+    <textarea id="cardEdit"></textarea>
+    <div class="cookie-date" id="cardDate"></div>
+    <div class="actions">
+      <button class="btn ghost" id="editBtn">&#9998; Перепечь</button>
+      <button class="btn" id="saveBtn" style="display:none">&#10003; Сохранить</button>
+      <button class="btn danger" id="delBtn">&#128465; Выбросить</button>
+      <button class="btn" id="closeBtn" style="display:none">&#8599; Ещё боюсь, но иду</button>
+    </div>
+    <div class="saved-note" id="savedNote">Запечено заново &#10003;</div>
+  </div>
+</div>
 
 <script>
-  const STORAGE_KEY = 'cookie-jar-v1';
-  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+(function () {
+  const KEY = 'cookie-jar-v1';
+  let jar = load();
 
-  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+  const $ = id => document.getElementById(id);
+  const overlay = $('overlay'), card = $('card');
 
-  function fmtDate(ts) {
-    const d = new Date(ts);
-    const p = n => String(n).padStart(2, '0');
-    return p(d.getDate()) + '.' + p(d.getMonth()+1) + '.' + d.getFullYear();
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(jar));
+    renderCookies();
   }
 
-  function render() {
-    const jar = document.getElementById('cookies');
-    jar.innerHTML = '';
-    const n = Math.min(items.length, 40);
+  // Печеньки визуально
+  function renderCookies() {
+    const box = $('cookies');
+    const n = Math.min(jar.length, 40);
+    box.innerHTML = '';
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div');
       c.className = 'cookie';
-      jar.appendChild(c);
+      c.textContent = '\u{1F36A}';
+      c.style.left = (8 + Math.random() * 78) + '%';
+      c.style.bottom = (2 + Math.random() * 82) + '%';
+      c.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+      box.appendChild(c);
     }
-    document.getElementById('countHint').textContent =
-      items.length === 0 ? 'Банка пуста — положи первое печенье' :
-      'Печений в банке: ' + items.length;
-
-    const list = document.getElementById('list');
-    list.innerHTML = '';
-    if (items.length === 0) {
-      list.innerHTML = '<div class="empty">Пока пусто. Даже маленькое «встал по будильнику» — уже печенье.</div>';
-    }
-    items.slice().reverse().forEach(it => {
-      const div = document.createElement('div');
-      div.className = 'item';
-      div.innerHTML = '<div><div class="t"></div><div class="d"></div></div><button class="del" title="Удалить">✕</button>';
-      div.querySelector('.t').textContent = it.text;
-      div.querySelector('.d').textContent = fmtDate(it.date);
-      div.querySelector('.del').onclick = () => {
-        items = items.filter(x => x.id !== it.id);
-        save(); render();
-      };
-      list.appendChild(div);
-    });
+    $('count').textContent = jar.length
+      ? '\u0412 \u0431\u0430\u043D\u043A\u0435: ' + jar.length + ' \u043F\u0435\u0447\u0435\u043D\u044C\u0435\u0432'
+      : '';
+    $('emptyNote').style.display = jar.length ? 'none' : 'block';
   }
 
-  document.getElementById('form').addEventListener('submit', e => {
-    e.preventDefault();
-    const input = document.getElementById('textInput');
-    const text = input.value.trim();
+  // Добавление
+  $('addBtn').addEventListener('click', () => {
+    const text = $('newText').value.trim();
     if (!text) return;
-    items.push({ id: Date.now() + Math.random(), text, date: Date.now() });
-    save(); render();
-    input.value = '';
-    input.focus();
+    jar.push({ id: Date.now() + Math.random(), text: text, date: Date.now() });
+    $('newText').value = '';
+    save();
   });
 
-  document.getElementById('jar').addEventListener('click', () => {
-    if (items.length === 0) return;
-    const it = items[Math.floor(Math.random() * items.length)];
-    document.getElementById('drawText').textContent = it.text;
-    document.getElementById('drawDate').textContent = 'Положено в банку: ' + fmtDate(it.date);
-    document.getElementById('overlay').classList.add('show');
+  // Достать печенье
+  $('jar').addEventListener('click', () => {
+    if (!jar.length) return;
+    $('jar').classList.remove('shake');
+    void $('jar').offsetWidth;
+    $('jar').classList.add('shake');
+    const item = jar[Math.floor(Math.random() * jar.length)];
+    showCard(item);
   });
 
-  function closeDraw() {
-    document.getElementById('overlay').classList.remove('show');
+  let currentId = null;
+
+  function showCard(item) {
+    currentId = item.id;
+    card.classList.remove('editing');
+    $('cardText').textContent = item.text;
+    $('cardEdit').value = item.text;
+    $('cardDate').textContent = formatDate(item.date);
+    $('editBtn').style.display = '';
+    $('saveBtn').style.display = 'none';
+    $('delBtn').style.display = '';
+    $('closeBtn').style.display = 'none';
+    $('savedNote').classList.remove('show');
+    overlay.classList.add('open');
   }
-  document.getElementById('overlay').addEventListener('click', e => {
-    if (e.target === e.currentTarget) closeDraw();
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    const pad = x => String(x).padStart(2, '0');
+    return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() +
+      ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  // Редактирование
+  $('editBtn').addEventListener('click', () => {
+    card.classList.add('editing');
+    $('editBtn').style.display = 'none';
+    $('saveBtn').style.display = '';
+    $('cardEdit').focus();
   });
 
-  render();
+  $('saveBtn').addEventListener('click', () => {
+    const text = $('cardEdit').value.trim();
+    if (!text) return;
+    const item = jar.find(x => x.id === currentId);
+    if (item) {
+      item.text = text;
+      save();
+      $('cardText').textContent = text;
+      $('cardEdit').value = text;
+    }
+    card.classList.remove('editing');
+    $('editBtn').style.display = '';
+    $('saveBtn').style.display = 'none';
+    $('closeBtn').style.display = '';
+    $('savedNote').classList.add('show');
+  });
+
+  // Удаление
+  $('delBtn').addEventListener('click', () => {
+    jar = jar.filter(x => x.id !== currentId);
+    save();
+    closeCard();
+  });
+
+  function closeCard() {
+    overlay.classList.remove('open');
+  }
+  $('closeBtn').addEventListener('click', closeCard);
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closeCard();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeCard();
+  });
+
+  renderCookies();
+})();
 </script>
 </body>
 </html>
