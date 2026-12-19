@@ -14,6 +14,14 @@
     renderCookies();
   }
 
+  function cookieWord(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'печенька';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'печеньки';
+    return 'печенек';
+  }
+
   // Печеньки визуально
   function renderCookies() {
     const box = $('cookies');
@@ -28,9 +36,11 @@
       c.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
       box.appendChild(c);
     }
+    
     $('count').textContent = jar.length
-      ? '\u0412 \u0431\u0430\u043D\u043A\u0435: ' + jar.length + ' \u043F\u0435\u0447\u0435\u043D\u044C\u0435\u0432'
-      : '';
+    ? 'В банке: ' + jar.length + ' ' + cookieWord(jar.length)
+    : 'Банка пуста';
+
     $('emptyNote').style.display = jar.length ? 'none' : 'block';
   }
 
