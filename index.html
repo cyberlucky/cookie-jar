@@ -270,6 +270,25 @@
     padding: 20px;
     display: none;
   }
+  /* ===== ИМПОРТ / ЭКСПОРТ ===== */
+  .io-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .io-row .btn { margin-top: 0; font-size: 14px; padding: 9px 16px; }
+  .io-note {
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+    margin-top: 8px;
+    min-height: 16px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .io-note.show { opacity: 1; }
+  .io-note.err { color: #e07a6a; }
 </style>
 </head>
 <body>
@@ -292,6 +311,13 @@
     <h2>Положить печенье</h2>
     <textarea id="newText" placeholder="Что ты сделал, чего достиг, что вспомнил о будущем?.."></textarea>
     <button class="btn" id="addBtn">В банку!</button>
+    <div class="io-row">
+      <button class="btn ghost" id="exportBtn">&#8618; Экспорт в файл</button>
+      <button class="btn ghost" id="importBtn">&#8606; Импорт из файла</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="io-note" id="ioNote"></div>
+  </div>
     <div class="empty-note" id="emptyNote">Банка пуста. Положи первое печенье &mdash; оно ждёт.</div>
   </div>
 </div>
@@ -433,6 +459,74 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && overlay.classList.contains('open')) closeCard();
+  });
+
+  // ===== ИМПОРТ / ЭКСПОРТ =====
+  const ioNote = $('ioNote');
+  let ioTimer = null;
+  function note(text, isErr) {
+    ioNote.textContent = text;
+    ioNote.classList.toggle('err', !!isErr);
+    ioNote.classList.add('show');
+    clearTimeout(ioTimer);
+    ioTimer = setTimeout(() => ioNote.classList.remove('show'), 3500);
+  }
+
+  $('exportBtn').addEventListener('click', () => {
+    if (!jar.length) { note('Банка пуста — нечего экспортировать', true); return; }
+    const data = { app: 'cookie-jar', version: 1, exported: new Date().toISOString(), cookies: jar };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    const pad = x => String(x).padStart(2, '0');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cookie-jar-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    note('Скачано печений: ' + jar.length);
+  });
+
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+
+  $('importFile').addEventListener('change', () => {
+    const file = $('importFile').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        let data = JSON.parse(reader.result);
+        if (Array.isArray(data)) data = { cookies: data };
+        const items = data && Array.isArray(data.cookies) ? data.cookies : null;
+        if (!items) throw new Error('format');
+        let added = 0, skipped = 0;
+        const have = new Set(jar.map(x => String(x.id)));
+        for (const it of items) {
+          if (!it || typeof it.text !== 'string' || !it.text.trim()) continue;
+          let id = (it.id != null) ? String(it.id) : null;
+          if (id && have.has(id)) { skipped++; continue; }
+          if (!id) id = 'gen-' + Date.now() + '-' + Math.random();
+          have.add(id);
+          jar.push({
+            id: id,
+            text: it.text.trim(),
+            date: typeof it.date === 'number' ? it.date
+                : (it.date ? (Date.parse(it.date) || Date.now()) : Date.now())
+          });
+          added++;
+        }
+        save();
+        if (added) {
+          note('Добавлено печений: ' + added + (skipped ? ', дублей пропущено: ' + skipped : ''));
+        } else {
+          note('Новых печений нет — всё уже в банке' + (skipped ? ' (дублей: ' + skipped + ')' : ''));
+        }
+      } catch (e) {
+        note('Не понял файл: это не экспорт Cookie Jar', true);
+      }
+    };
+    reader.onerror = () => note('Файл не прочитался', true);
+    reader.readAsText(file);
+    $('importFile').value = '';
   });
 
   renderCookies();
