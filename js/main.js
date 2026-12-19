@@ -1,6 +1,9 @@
 (function () {
   const KEY = 'cookie-jar-v1';
+  const CKEY = 'cookie-jar-tagcolors-v1';
   let jar = load();
+  let tagColors = loadTagColors();
+  let activeTag = null;
 
   const $ = id => document.getElementById(id);
   const overlay = $('overlay'), card = $('card');
@@ -9,9 +12,14 @@
     try { return JSON.parse(localStorage.getItem(KEY)) || []; }
     catch (e) { return []; }
   }
+  function loadTagColors() {
+    try { return JSON.parse(localStorage.getItem(CKEY)) || {}; }
+    catch (e) { return {}; }
+  }
   function save() {
     localStorage.setItem(KEY, JSON.stringify(jar));
-    renderCookies();
+    localStorage.setItem(CKEY, JSON.stringify(tagColors));
+    renderAll();
   }
 
   function cookieWord(n) {
@@ -22,10 +30,48 @@
     return 'печенек';
   }
 
+  // ===== ТЕГИ =====
+  function parseTags(str) {
+    const seen = [];
+    (str || '').split(',').forEach(t => {
+      t = t.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24);
+      if (t && seen.indexOf(t) === -1 && seen.length < 6) seen.push(t);
+    });
+    return seen;
+  }
+  function tagsOf(c) { return Array.isArray(c.tags) ? c.tags : []; }
+
+  // цвет тега рождается один раз: яркая часть спектра, белый текст читается всегда
+  function pickColor(tag) {
+    if (tagColors[tag]) return tagColors[tag];
+    const h = Math.floor(Math.random() * 360);
+    const s = 80 + Math.floor(Math.random() * 15);
+    const l = 40 + Math.floor(Math.random() * 8);
+    tagColors[tag] = 'hsl(' + h + ',' + s + '%,' + l + '%)';
+    return tagColors[tag];
+  }
+  function tagColor(tag) { return tagColors[tag] || '#d99a4e'; }
+
+  function counts() {
+    const m = {};
+    for (const c of jar) for (const t of tagsOf(c)) m[t] = (m[t] || 0) + 1;
+    return m;
+  }
+  function filteredJar() {
+    return activeTag ? jar.filter(c => tagsOf(c).indexOf(activeTag) !== -1) : jar;
+  }
+
+  function renderAll() {
+    renderCookies();
+    renderTagList();
+    renderIngredients();
+  }
+
   // Печеньки визуально
   function renderCookies() {
     const box = $('cookies');
-    const n = Math.min(jar.length, 40);
+    const shown = filteredJar();
+    const n = Math.min(shown.length, 40);
     box.innerHTML = '';
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div');
@@ -36,31 +82,125 @@
       c.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
       box.appendChild(c);
     }
-    
+    const word = cookieWord(shown.length);
     $('count').textContent = jar.length
-    ? 'В банке: ' + jar.length + ' ' + cookieWord(jar.length)
-    : 'Банка пуста';
-
+      ? (activeTag
+          ? 'С тегом \u00AB' + activeTag + '\u00BB: ' + shown.length + ' ' + word
+          : 'В банке: ' + shown.length + ' ' + word)
+      : 'Банка пуста';
     $('emptyNote').style.display = jar.length ? 'none' : 'block';
   }
 
-  // Добавление
+  // Автоподсказка существующих тегов
+  function renderTagList() {
+    const dl = $('tagList');
+    dl.innerHTML = '';
+    Object.keys(counts()).sort((a, b) => a.localeCompare(b, 'ru')).forEach(t => {
+      const o = document.createElement('option');
+      o.value = t;
+      dl.appendChild(o);
+    });
+  }
+
+  // ===== СОСТАВ =====
+  function renderIngredients() {
+    const body = $('ingrBody');
+    body.innerHTML = '';
+    const m = counts();
+    const total = jar.length;
+    const entries = Object.keys(m).sort((a, b) => m[b] - m[a] || a.localeCompare(b, 'ru'));
+    if (!entries.length) {
+      const d = document.createElement('div');
+      d.className = 'ingr-empty';
+      d.textContent = 'ингредиенты ещё не добавлены';
+      body.appendChild(d);
+    }
+    entries.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'ingr-item' + (t === activeTag ? ' active' : '');
+      el.dataset.tag = t;
+      el.title = m[t] + ' ' + cookieWord(m[t]);
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = tagColor(t);
+      const name = document.createElement('span');
+      name.className = 'ingr-name';
+      name.textContent = t;
+      const pct = document.createElement('span');
+      pct.className = 'ingr-pct';
+      pct.textContent = Math.round(m[t] / total * 100) + ' %';
+      el.appendChild(dot);
+      el.appendChild(name);
+      el.appendChild(pct);
+      body.appendChild(el);
+    });
+    const foot = $('ingrFoot');
+    if (foot) foot.style.display = (activeTag && entries.length) ? 'block' : 'none';
+  }
+
+  // ===== СОСТАВ: модальное окно =====
+  function openIngr() {
+    renderIngredients();
+    $('ingrOverlay').classList.add('open');
+  }
+  function closeIngr() {
+    $('ingrOverlay').classList.remove('open');
+  }
+
+  $('ingrToggle').addEventListener('click', openIngr);
+  $('ingrClose').addEventListener('click', closeIngr);
+  $('ingrOverlay').addEventListener('click', e => {
+    if (e.target === $('ingrOverlay')) closeIngr();
+  });
+  $('ingrReset').addEventListener('click', () => {
+    activeTag = null;
+    renderAll();
+  });
+
+  // клик по ингредиенту = фильтр применён и окно закрылось
+  $('ingrBody').addEventListener('click', e => {
+    const item = e.target.closest('.ingr-item');
+    if (!item) return;
+    const t = item.dataset.tag;
+    activeTag = (activeTag === t) ? null : t;
+    renderAll();
+    closeIngr();
+    if (activeTag && !filteredJar().length) {
+      shake();
+      note('С тегом \u00AB' + t + '\u00BB печенек нет');
+    }
+  });
+
+  // ===== Добавление =====
   $('addBtn').addEventListener('click', () => {
     const text = $('newText').value.trim();
     if (!text) return;
-    jar.push({ id: Date.now() + Math.random(), text: text, date: Date.now() });
+    const tags = parseTags($('newTags').value);
+    tags.forEach(pickColor);
+    jar.push({ id: Date.now() + Math.random(), text: text, date: Date.now(), tags: tags });
     $('newText').value = '';
+    $('newTags').value = '';
     save();
   });
 
-  // Достать печенье
-  $('jar').addEventListener('click', () => {
-    if (!jar.length) return;
+  function shake() {
     $('jar').classList.remove('shake');
     void $('jar').offsetWidth;
     $('jar').classList.add('shake');
-    const item = jar[Math.floor(Math.random() * jar.length)];
-    showCard(item);
+  }
+
+  // Достать печенье
+  $('jar').addEventListener('click', () => {
+    const shown = filteredJar();
+    if (!shown.length) {
+      if (jar.length) {
+        shake();
+        note('С тегом \u00AB' + activeTag + '\u00BB печенек нет');
+      }
+      return;
+    }
+    shake();
+    showCard(shown[Math.floor(Math.random() * shown.length)]);
   });
 
   let currentId = null;
@@ -70,6 +210,8 @@
     card.classList.remove('editing');
     $('cardText').textContent = item.text;
     $('cardEdit').value = item.text;
+    $('cardTagsEdit').value = tagsOf(item).join(', ');
+    renderCardTags(item);
     $('cardDate').textContent = formatDate(item.date);
     $('editBtn').style.display = '';
     $('saveBtn').style.display = 'none';
@@ -77,6 +219,27 @@
     $('closeBtn').style.display = 'none';
     $('savedNote').classList.remove('show');
     overlay.classList.add('open');
+  }
+
+  // чипы в карточке кликабельны: включают фильтр и закрывают карточку
+  function renderCardTags(item) {
+    const box = $('cardTags');
+    box.innerHTML = '';
+    const tags = tagsOf(item);
+    if (!tags.length) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    tags.forEach(t => {
+      const chip = document.createElement('span');
+      chip.className = 'tag-chip' + (t === activeTag ? ' active' : '');
+      chip.style.background = tagColor(t);
+      chip.textContent = t;
+      chip.addEventListener('click', () => {
+        activeTag = (activeTag === t) ? null : t;
+        renderAll();
+        closeCard();
+      });
+      box.appendChild(chip);
+    });
   }
 
   function formatDate(ts) {
@@ -97,12 +260,15 @@
   $('saveBtn').addEventListener('click', () => {
     const text = $('cardEdit').value.trim();
     if (!text) return;
-    const item = jar.find(x => x.id === currentId);
+    const item = jar.find(x => String(x.id) === String(currentId));
     if (item) {
       item.text = text;
+      item.tags = parseTags($('cardTagsEdit').value);
+      item.tags.forEach(pickColor);
       save();
       $('cardText').textContent = text;
       $('cardEdit').value = text;
+      renderCardTags(item);
     }
     card.classList.remove('editing');
     $('editBtn').style.display = '';
@@ -113,7 +279,7 @@
 
   // Удаление
   $('delBtn').addEventListener('click', () => {
-    jar = jar.filter(x => x.id !== currentId);
+    jar = jar.filter(x => String(x.id) !== String(currentId));
     save();
     closeCard();
   });
@@ -126,7 +292,10 @@
     if (e.target === overlay) closeCard();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && overlay.classList.contains('open')) closeCard();
+    if (e.key === 'Escape') {
+      if ($('ingrOverlay').classList.contains('open')) closeIngr();
+      else if (overlay.classList.contains('open')) closeCard();
+    }
   });
 
   // ===== ИМПОРТ / ЭКСПОРТ =====
@@ -142,7 +311,7 @@
 
   $('exportBtn').addEventListener('click', () => {
     if (!jar.length) { note('Банка пуста — нечего экспортировать', true); return; }
-    const data = { app: 'cookie-jar', version: 1, exported: new Date().toISOString(), cookies: jar };
+    const data = { app: 'cookie-jar', version: 2, exported: new Date().toISOString(), cookies: jar };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     const d = new Date();
@@ -174,11 +343,17 @@
           if (id && have.has(id)) { skipped++; continue; }
           if (!id) id = 'gen-' + Date.now() + '-' + Math.random();
           have.add(id);
+          const tags = Array.isArray(it.tags)
+            ? it.tags.filter(x => typeof x === 'string').map(x => x.trim().toLowerCase())
+                .filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).slice(0, 6)
+            : [];
+          tags.forEach(pickColor);
           jar.push({
             id: id,
             text: it.text.trim(),
             date: typeof it.date === 'number' ? it.date
-                : (it.date ? (Date.parse(it.date) || Date.now()) : Date.now())
+                : (it.date ? (Date.parse(it.date) || Date.now()) : Date.now()),
+            tags: tags
           });
           added++;
         }
@@ -197,5 +372,5 @@
     $('importFile').value = '';
   });
 
-  renderCookies();
+  renderAll();
 })();
