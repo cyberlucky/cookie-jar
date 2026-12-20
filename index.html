@@ -1,84 +1,77 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cookie Jar</title>
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link type="text/css" rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Jar</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-<h1>&#127850; Cookie Jar</h1>
-<div class="subtitle">&laquo;Что-то делаю. Не отношусь серьёзно ко всему как к последней надежде&raquo;</div>
+<h1>🍪 Cookie Jar</h1>
+<p class="subtitle">«Что-то делаю. Не отношусь серьёзно ко всему как к последней надежде»</p>
 
 <div class="layout">
   <div class="jar-side">
-    <div class="jar" id="jar" title="Достать печенье">
+    <div class="jar" id="jar">
       <div class="lid"></div>
+      <div class="label">COOKIE JAR<br>достижения<br>от мала до велика</div>
       <div class="cookies" id="cookies"></div>
-      <div class="label">COOKIE JAR<br><small>достижения<br>от мала до велика</small></div>
       <div class="hint">нажми на банку</div>
     </div>
-    <div class="count" id="count"></div>
-    <button class="ingr-toggle" id="ingrToggle">СОСТАВ</button>
+    <div class="count" id="count">Банка пуста</div>
+    <button class="ingr-toggle" id="ingrToggle" type="button">СОСТАВ</button>
   </div>
 
   <div class="form-side">
     <h2>Положить печенье</h2>
-    <textarea id="newText" placeholder="Что ты сделал, чего достиг, что вспомнил о будущем?.."></textarea>
+    <textarea id="newText" placeholder="что приятного произошло..."></textarea>
     <div class="tag-picker" id="addPicker"></div>
-    <div class="tag-box" id="addBox">
-      <input id="newTags" list="tagList" placeholder="новый тег: набери и Enter, или запятая..." maxlength="120">
-    </div>
-    <datalist id="tagList"></datalist>
-    <button class="btn" id="addBtn">В банку!</button>
+    <div class="tag-box" id="addBox"><input type="text" id="newTags" maxlength="24" autocomplete="off" placeholder="введите тег и нажмите Enter"></div>
+    <button class="btn" id="addBtn" type="button">В банку!</button>
     <div class="io-row">
-      <button class="btn ghost" id="exportBtn">&#8618; Экспорт в файл</button>
-      <button class="btn ghost" id="importBtn">&#8606; Импорт из файла</button>
+      <button class="btn ghost" id="exportBtn" type="button">↪ Экспорт в файл</button>
+      <button class="btn ghost" id="importBtn" type="button">↞ Импорт из файла</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
     </div>
     <div class="io-note" id="ioNote"></div>
   </div>
-  <div class="empty-note" id="emptyNote">Банка пуста. Положи первое печенье &mdash; оно ждёт.</div>
 </div>
 
-<!-- СОСТАВ (модальное окно) -->
+<div class="empty-note" id="emptyNote">Банка пуста. Положи первое печенье — оно ждёт.</div>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="card">
+    <span class="emoji">🍪</span>
+    <div class="card-tags" id="cardTags"></div>
+    <div class="cookie-text" id="cardText"></div>
+    <div class="cookie-date" id="cardDate"></div>
+    <textarea id="cardEdit"></textarea>
+    <div class="tag-picker" id="editPicker"></div>
+    <div class="tag-box" id="editBox"><input type="text" id="cardTagsEdit" maxlength="24" autocomplete="off" placeholder="введите тег и нажмите Enter"></div>
+    <div class="actions">
+      <button class="btn" id="editBtn" type="button">✎ Перепечь</button>
+      <button class="btn" id="saveBtn" type="button" style="display:none">✓ Сохранить</button>
+      <button class="btn danger" id="delBtn" type="button">🗑 Выбросить</button>
+      <button class="btn ghost" id="closeBtn" type="button" style="display:none">↗ Ещё боюсь, но иду</button>
+    </div>
+    <div class="saved-note" id="savedNote">Запечено заново ✓</div>
+  </div>
+</div>
+
 <div class="ingr-overlay" id="ingrOverlay">
   <div class="ingr-modal">
     <div class="ingr-head">
-      <span class="ingr-title">СОСТАВ</span>
-      <button class="ingr-close" id="ingrClose" title="Закрыть">&times;</button>
+      <div class="ingr-title">СОСТАВ</div>
+      <button class="ingr-close" id="ingrClose" type="button">×</button>
     </div>
-    <div class="ingr-hint">Клик по ингредиенту &mdash; в банке останутся только печеньки с этим тегом. Повторный клик вернёт все.</div>
+    <div class="ingr-hint">Клик по ингредиенту — в банке останутся только печеньки с этим тегом. Повторный клик вернёт все.</div>
     <div class="ingr-body" id="ingrBody"></div>
-    <div class="ingr-foot" id="ingrFoot" style="display:none">
-      <button class="ingr-reset" id="ingrReset">Сбросить фильтр</button>
+    <div class="ingr-foot" id="ingrFoot">
+      <button class="ingr-reset" id="ingrReset" type="button">Сбросить фильтр</button>
     </div>
   </div>
 </div>
 
-<!-- КАРТОЧКА -->
-<div class="overlay" id="overlay">
-  <div class="card" id="card">
-    <span class="emoji">&#127850;</span>
-    <div class="cookie-text" id="cardText"></div>
-    <div class="card-tags" id="cardTags"></div>
-    <textarea id="cardEdit"></textarea>
-    <div class="tag-picker" id="editPicker"></div>
-    <div class="tag-box" id="editBox">
-      <input id="cardTagsEdit" list="tagList" placeholder="новый тег: набери и Enter, или запятая..." maxlength="120">
-    </div>
-    <div class="cookie-date" id="cardDate"></div>
-    <div class="actions">
-      <button class="btn ghost" id="editBtn">&#9998; Перепечь</button>
-      <button class="btn" id="saveBtn" style="display:none">&#10003; Сохранить</button>
-      <button class="btn danger" id="delBtn">&#128465; Выбросить</button>
-      <button class="btn" id="closeBtn" style="display:none">&#8599; Ещё боюсь, но иду</button>
-    </div>
-    <div class="saved-note" id="savedNote">Запечено заново &#10003;</div>
-  </div>
-</div>
-<script type="text/javascript" src="js/main.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

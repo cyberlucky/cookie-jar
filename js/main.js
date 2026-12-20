@@ -19,6 +19,11 @@
     catch (e) { return {}; }
   }
   function save() {
+    // если тег исчез из банки совсем — фильтр по нему больше не имеет смысла
+    if (activeTag) {
+      const m = counts();
+      if (!(activeTag in m)) activeTag = null;
+    }
     localStorage.setItem(KEY, JSON.stringify(jar));
     localStorage.setItem(CKEY, JSON.stringify(tagColors));
     renderAll();
@@ -65,7 +70,6 @@
 
   function renderAll() {
     renderCookies();
-    renderTagList();
     renderIngredients();
     renderTagInputs();
   }
@@ -130,15 +134,12 @@
     renderSelChips('editBox', editSel);
   }
 
-  // набранный текст по Enter или запятой падает в поле чипами
+  // набранный текст по Enter превращается в чип (blur тоже подстраховывает)
   function commitTyped(boxId, sel) {
     const input = $(boxId).querySelector('input');
-    const parts = input.value.split(',');
-    const tail = parts.pop().trim();
-    parts.map(s => s.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean).forEach(t => {
-      if (sel.indexOf(t) === -1) sel.push(t);
-    });
-    input.value = tail;
+    const t = input.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24);
+    if (t && sel.indexOf(t) === -1) sel.push(t);
+    input.value = '';
     renderTagInputs();
   }
 
@@ -164,17 +165,6 @@
           : 'В банке: ' + shown.length + ' ' + word)
       : 'Банка пуста';
     $('emptyNote').style.display = jar.length ? 'none' : 'block';
-  }
-
-  // Автоподсказка при наборе
-  function renderTagList() {
-    const dl = $('tagList');
-    dl.innerHTML = '';
-    tagEntries().forEach(t => {
-      const o = document.createElement('option');
-      o.value = t;
-      dl.appendChild(o);
-    });
   }
 
   // ===== СОСТАВ =====
@@ -259,22 +249,18 @@
     save();
   });
 
-  // Enter или запятая в полях тегов превращают набранное в чипы
+  // Enter превращает набранный текст в чип; blur подстраховывает
   [['newTags', 'addBox', addSel], ['cardTagsEdit', 'editBox', editSel]].forEach(pair => {
     const input = $(pair[0]);
     const sel = pair[2];
     input.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ',') {
+      if (e.key === 'Enter') {
         e.preventDefault();
         commitTyped(pair[1], sel);
       }
     });
     input.addEventListener('blur', () => {
-      const parts = input.value.split(',').map(s => s.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean);
-      input.value = '';
-      let changed = false;
-      parts.forEach(t => { if (sel.indexOf(t) === -1) { sel.push(t); changed = true; } });
-      if (changed) renderTagInputs();
+      if (input.value.trim()) commitTyped(pair[1], sel);
     });
   });
 
@@ -307,7 +293,7 @@
     renderTagInputs();
     $('cardText').textContent = item.text;
     $('cardEdit').value = item.text;
-    $('cardTagsEdit').value = tagsOf(item).join(', ');
+    $('cardTagsEdit').value = '';
     renderCardTags(item);
     $('cardDate').textContent = formatDate(item.date);
     $('editBtn').style.display = '';
@@ -352,6 +338,7 @@
     const item = jar.find(x => String(x.id) === String(currentId));
     editSel.length = 0;
     (item ? tagsOf(item) : []).forEach(t => editSel.push(t));
+    $('cardTagsEdit').value = '';
     renderTagInputs();
     $('editBtn').style.display = 'none';
     $('saveBtn').style.display = '';
@@ -445,31 +432,29 @@
           have.add(id);
           const tags = Array.isArray(it.tags)
             ? it.tags.filter(x => typeof x === 'string').map(x => x.trim().toLowerCase())
-                .filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).slice(0, 6)
+                .filter(Boolean).slice(0, 6)
             : [];
           tags.forEach(pickColor);
           jar.push({
             id: id,
             text: it.text.trim(),
-            date: typeof it.date === 'number' ? it.date
-                : (it.date ? (Date.parse(it.date) || Date.now()) : Date.now()),
-            tags: tags
+            date: (typeof it.date === 'number' && isFinite(it.date)) ? it.date : Date.now(),
+            tags: uniq(tags)
           });
           added++;
         }
-        save();
-        if (added) {
-          note('Добавлено печений: ' + added + (skipped ? ', дублей пропущено: ' + skipped : ''));
+        if (!added && !skipped) {
+          note('В файле нет подходящих печенек', true);
         } else {
-          note('Новых печений нет — всё уже в банке' + (skipped ? ' (дублей: ' + skipped + ')' : ''));
+          save();
+          note('Добавлено печений: ' + added + (skipped ? ', дубликатов пропущено: ' + skipped : ''));
         }
+        $('importFile').value = '';
       } catch (e) {
-        note('Не понял файл: это не экспорт Cookie Jar', true);
+        note('Не удалось прочитать файл — нужен JSON в формате экспорта', true);
       }
     };
-    reader.onerror = () => note('Файл не прочитался', true);
     reader.readAsText(file);
-    $('importFile').value = '';
   });
 
   renderAll();

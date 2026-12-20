@@ -297,9 +297,6 @@ h1 {
 .tag-chip:hover { transform: scale(1.07); }
 .tag-chip.active { outline: 2px solid #fff; opacity: .75; }
 .card-tags { margin-bottom: 4px; text-align: center; }
-#cardTagsEdit { display: none; }
-.card.editing #cardTagsEdit { display: block; }
-
 /* ===== СОСТАВ (модальное окно) ===== */
 .ingr-toggle {
   background: #f3e9d2;
@@ -464,65 +461,40 @@ h1 {
   background: rgba(255,255,255,0.06);
   border: 1px solid rgba(255,255,255,0.15);
   border-radius: 10px;
-  padding: 6px 8px;
-  margin: 0 0 15px;
-  outline: none;
-  cursor: text;
+  padding: 4px 6px;
+  margin: 10px 0;
 }
 .tag-box:focus-within { border-color: var(--accent); }
 .tag-box input {
   flex: 1;
-  min-width: 120px;
+  min-width: 110px;
   background: transparent;
   border: none;
   outline: none;
   color: var(--text);
   font-family: inherit;
   font-size: 14px;
-  padding: 4px 6px;
+  padding: 5px 4px;
 }
-.tag-box input::placeholder { color: var(--muted); font-style: italic; }
+.tag-box input::placeholder { color: var(--muted); }
 .sel-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
   color: #fff;
   font-family: Arial, sans-serif;
   box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-  animation: chipin .18s ease;
-}
-@keyframes chipin {
-  0% { transform: scale(.5); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
 }
 .sel-x {
   cursor: pointer;
-  font-size: 14px;
+  font-weight: bold;
+  opacity: .75;
   line-height: 1;
-  opacity: .8;
-  transition: transform .1s ease;
 }
-.sel-x:hover { opacity: 1; transform: scale(1.2); }
-.tag-chip {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  margin: 2px;
-  cursor: pointer;
-  user-select: none;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-  transition: transform .1s ease, opacity .15s ease;
-}
-.tag-chip:hover { transform: scale(1.07); }
-.tag-chip.active { outline: 2px solid #fff; opacity: .75; }
-.card-tags { margin-bottom: 4px; text-align: center; }
-/* в карточке пикер и бокс с чипами видны только при перепекании */
-.card .tag-picker, .card .tag-box { display: none; }
-.card.editing .tag-picker, .card.editing .tag-box { display: flex; }
-.card.editing .card-tags { display: none; }
+.sel-x:hover { opacity: 1; }
+#editPicker, #editBox { display: none; }
+.card.editing #editPicker { display: flex; }
+.card.editing #editBox { display: flex; }
