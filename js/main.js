@@ -4,6 +4,8 @@
   let jar = load();
   let tagColors = loadTagColors();
   let activeTag = null;
+  let addSel = [];   // выбранные теги в форме добавления
+  let editSel = [];  // выбранные теги при перепекании
 
   const $ = id => document.getElementById(id);
   const overlay = $('overlay'), card = $('card');
@@ -65,6 +67,79 @@
     renderCookies();
     renderTagList();
     renderIngredients();
+    renderTagInputs();
+  }
+
+  const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
+
+  // ===== ПИКЕР ТЕГОВ И ЧИПЫ =====
+  function tagEntries() {
+    return Object.keys(counts()).sort((a, b) => a.localeCompare(b, 'ru'));
+  }
+
+  // все существующие теги — цветными бейджами над полем
+  function renderPicker(boxId, sel) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    const list = tagEntries();
+    if (!list.length) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    const label = document.createElement('span');
+    label.className = 'pick-label';
+    label.textContent = 'теги:';
+    box.appendChild(label);
+    list.forEach(t => {
+      const b = document.createElement('span');
+      const picked = sel.indexOf(t) !== -1;
+      b.className = 'pick-chip' + (picked ? ' picked' : '');
+      b.style.background = tagColor(t);
+      b.textContent = t;
+      b.title = picked ? 'уже выбран' : 'добавить тег';
+      if (!picked) b.addEventListener('click', () => { sel.push(t); renderTagInputs(); });
+      box.appendChild(b);
+    });
+  }
+
+  // выбранные теги — бейджами с крестиком внутри поля
+  function renderSelChips(boxId, sel) {
+    const box = $(boxId);
+    box.querySelectorAll('.sel-chip').forEach(el => el.remove());
+    sel.forEach(t => {
+      const c = document.createElement('span');
+      c.className = 'sel-chip';
+      c.style.background = tagColor(t);
+      c.textContent = t;
+      const x = document.createElement('span');
+      x.className = 'sel-x';
+      x.textContent = '\u00D7';
+      x.title = 'убрать тег';
+      x.addEventListener('click', () => {
+        const i = sel.indexOf(t);
+        if (i > -1) sel.splice(i, 1);
+        renderTagInputs();
+      });
+      c.appendChild(x);
+      box.insertBefore(c, box.querySelector('input'));
+    });
+  }
+
+  function renderTagInputs() {
+    renderPicker('addPicker', addSel);
+    renderSelChips('addBox', addSel);
+    renderPicker('editPicker', editSel);
+    renderSelChips('editBox', editSel);
+  }
+
+  // набранный текст по Enter или запятой падает в поле чипами
+  function commitTyped(boxId, sel) {
+    const input = $(boxId).querySelector('input');
+    const parts = input.value.split(',');
+    const tail = parts.pop().trim();
+    parts.map(s => s.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean).forEach(t => {
+      if (sel.indexOf(t) === -1) sel.push(t);
+    });
+    input.value = tail;
+    renderTagInputs();
   }
 
   // Печеньки визуально
@@ -91,11 +166,11 @@
     $('emptyNote').style.display = jar.length ? 'none' : 'block';
   }
 
-  // Автоподсказка существующих тегов
+  // Автоподсказка при наборе
   function renderTagList() {
     const dl = $('tagList');
     dl.innerHTML = '';
-    Object.keys(counts()).sort((a, b) => a.localeCompare(b, 'ru')).forEach(t => {
+    tagEntries().forEach(t => {
       const o = document.createElement('option');
       o.value = t;
       dl.appendChild(o);
@@ -114,7 +189,10 @@
       d.className = 'ingr-empty';
       d.textContent = 'ингредиенты ещё не добавлены';
       body.appendChild(d);
+      return;
     }
+    const foot = $('ingrFoot');
+    if (foot) foot.style.display = (activeTag && entries.length) ? 'block' : 'none';
     entries.forEach(t => {
       const el = document.createElement('div');
       el.className = 'ingr-item' + (t === activeTag ? ' active' : '');
@@ -134,28 +212,7 @@
       el.appendChild(pct);
       body.appendChild(el);
     });
-    const foot = $('ingrFoot');
-    if (foot) foot.style.display = (activeTag && entries.length) ? 'block' : 'none';
   }
-
-  // ===== СОСТАВ: модальное окно =====
-  function openIngr() {
-    renderIngredients();
-    $('ingrOverlay').classList.add('open');
-  }
-  function closeIngr() {
-    $('ingrOverlay').classList.remove('open');
-  }
-
-  $('ingrToggle').addEventListener('click', openIngr);
-  $('ingrClose').addEventListener('click', closeIngr);
-  $('ingrOverlay').addEventListener('click', e => {
-    if (e.target === $('ingrOverlay')) closeIngr();
-  });
-  $('ingrReset').addEventListener('click', () => {
-    activeTag = null;
-    renderAll();
-  });
 
   // клик по ингредиенту = фильтр применён и окно закрылось
   $('ingrBody').addEventListener('click', e => {
@@ -171,16 +228,54 @@
     }
   });
 
+  // ===== СОСТАВ: модальное окно =====
+  function openIngr() {
+    renderIngredients();
+    $('ingrOverlay').classList.add('open');
+  }
+  function closeIngr() {
+    $('ingrOverlay').classList.remove('open');
+  }
+  $('ingrToggle').addEventListener('click', openIngr);
+  $('ingrClose').addEventListener('click', closeIngr);
+  $('ingrOverlay').addEventListener('click', e => {
+    if (e.target === $('ingrOverlay')) closeIngr();
+  });
+  $('ingrReset').addEventListener('click', () => {
+    activeTag = null;
+    renderAll();
+  });
+
   // ===== Добавление =====
   $('addBtn').addEventListener('click', () => {
     const text = $('newText').value.trim();
     if (!text) return;
-    const tags = parseTags($('newTags').value);
+    const tags = uniq([...addSel, ...parseTags($('newTags').value)]);
     tags.forEach(pickColor);
     jar.push({ id: Date.now() + Math.random(), text: text, date: Date.now(), tags: tags });
     $('newText').value = '';
     $('newTags').value = '';
+    addSel.length = 0;
     save();
+  });
+
+  // Enter или запятая в полях тегов превращают набранное в чипы
+  [['newTags', 'addBox', addSel], ['cardTagsEdit', 'editBox', editSel]].forEach(pair => {
+    const input = $(pair[0]);
+    const sel = pair[2];
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        commitTyped(pair[1], sel);
+      }
+    });
+    input.addEventListener('blur', () => {
+      const parts = input.value.split(',').map(s => s.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean);
+      input.value = '';
+      let changed = false;
+      parts.forEach(t => { if (sel.indexOf(t) === -1) { sel.push(t); changed = true; } });
+      if (changed) renderTagInputs();
+    });
   });
 
   function shake() {
@@ -208,6 +303,8 @@
   function showCard(item) {
     currentId = item.id;
     card.classList.remove('editing');
+    editSel.length = 0;
+    renderTagInputs();
     $('cardText').textContent = item.text;
     $('cardEdit').value = item.text;
     $('cardTagsEdit').value = tagsOf(item).join(', ');
@@ -252,6 +349,10 @@
   // Редактирование
   $('editBtn').addEventListener('click', () => {
     card.classList.add('editing');
+    const item = jar.find(x => String(x.id) === String(currentId));
+    editSel.length = 0;
+    (item ? tagsOf(item) : []).forEach(t => editSel.push(t));
+    renderTagInputs();
     $('editBtn').style.display = 'none';
     $('saveBtn').style.display = '';
     $('cardEdit').focus();
@@ -263,7 +364,7 @@
     const item = jar.find(x => String(x.id) === String(currentId));
     if (item) {
       item.text = text;
-      item.tags = parseTags($('cardTagsEdit').value);
+      item.tags = uniq([...editSel, ...parseTags($('cardTagsEdit').value)]);
       item.tags.forEach(pickColor);
       save();
       $('cardText').textContent = text;
@@ -292,10 +393,9 @@
     if (e.target === overlay) closeCard();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if ($('ingrOverlay').classList.contains('open')) closeIngr();
-      else if (overlay.classList.contains('open')) closeCard();
-    }
+    if (e.key !== 'Escape') return;
+    if ($('ingrOverlay').classList.contains('open')) closeIngr();
+    else if (overlay.classList.contains('open')) closeCard();
   });
 
   // ===== ИМПОРТ / ЭКСПОРТ =====

@@ -281,21 +281,6 @@ h1 {
 }
 .io-note.show { opacity: 1; }
 .io-note.err { color: #e07a6a; }
-/* ===== ПОЛЕ ТЕГОВ ===== */
-#newTags, #cardTagsEdit {
-  width: 100%;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 10px;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  padding: 10px 12px;
-  margin: 10px 0px 15px;
-  outline: none;
-}
-#newTags:focus, #cardTagsEdit:focus { border-color: var(--accent); }
-#newTags::placeholder { color: var(--muted); font-style: italic; }
 .tag-chip {
   display: inline-block;
   padding: 3px 10px;
@@ -387,7 +372,7 @@ h1 {
 
 .ingr-hint {
   color: #8a6a42;
-  font-size: 14px;
+  font-size: 14.5px;
   font-style: italic;
   text-align: center;
   border-bottom: 1px dashed rgba(90,67,39,0.35);
@@ -441,3 +426,103 @@ h1 {
   cursor: pointer;
 }
 .ingr-reset:hover { background: rgba(90,67,39,0.15); }
+
+/* ===== ПИКЕР ТЕГОВ И ПОЛЕ С ЧИПАМИ ===== */
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 6px;
+}
+.pick-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+  margin-right: 2px;
+}
+.pick-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  transition: transform .1s ease, opacity .15s ease;
+}
+.pick-chip:hover { transform: scale(1.07); }
+.pick-chip.picked { opacity: .3; cursor: default; transform: none; }
+.tag-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin: 0 0 15px;
+  outline: none;
+  cursor: text;
+}
+.tag-box:focus-within { border-color: var(--accent); }
+.tag-box input {
+  flex: 1;
+  min-width: 120px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 4px 6px;
+}
+.tag-box input::placeholder { color: var(--muted); font-style: italic; }
+.sel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  animation: chipin .18s ease;
+}
+@keyframes chipin {
+  0% { transform: scale(.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.sel-x {
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  opacity: .8;
+  transition: transform .1s ease;
+}
+.sel-x:hover { opacity: 1; transform: scale(1.2); }
+.tag-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  margin: 2px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  transition: transform .1s ease, opacity .15s ease;
+}
+.tag-chip:hover { transform: scale(1.07); }
+.tag-chip.active { outline: 2px solid #fff; opacity: .75; }
+.card-tags { margin-bottom: 4px; text-align: center; }
+/* в карточке пикер и бокс с чипами видны только при перепекании */
+.card .tag-picker, .card .tag-box { display: none; }
+.card.editing .tag-picker, .card.editing .tag-box { display: flex; }
+.card.editing .card-tags { display: none; }

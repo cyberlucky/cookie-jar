@@ -27,7 +27,10 @@
   <div class="form-side">
     <h2>Положить печенье</h2>
     <textarea id="newText" placeholder="Что ты сделал, чего достиг, что вспомнил о будущем?.."></textarea>
-    <input id="newTags" list="tagList" placeholder="теги через запятую: победа, установка, покой..." maxlength="120">
+    <div class="tag-picker" id="addPicker"></div>
+    <div class="tag-box" id="addBox">
+      <input id="newTags" list="tagList" placeholder="новый тег: набери и Enter, или запятая..." maxlength="120">
+    </div>
     <datalist id="tagList"></datalist>
     <button class="btn" id="addBtn">В банку!</button>
     <div class="io-row">
@@ -62,7 +65,10 @@
     <div class="cookie-text" id="cardText"></div>
     <div class="card-tags" id="cardTags"></div>
     <textarea id="cardEdit"></textarea>
-    <input id="cardTagsEdit" list="tagList" placeholder="теги через запятую" maxlength="120">
+    <div class="tag-picker" id="editPicker"></div>
+    <div class="tag-box" id="editBox">
+      <input id="cardTagsEdit" list="tagList" placeholder="новый тег: набери и Enter, или запятая..." maxlength="120">
+    </div>
     <div class="cookie-date" id="cardDate"></div>
     <div class="actions">
       <button class="btn ghost" id="editBtn">&#9998; Перепечь</button>
